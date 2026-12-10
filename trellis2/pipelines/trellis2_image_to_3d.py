@@ -8,6 +8,7 @@ from . import samplers, rembg
 from ..modules.sparse import SparseTensor
 from ..modules import image_feature_extractor
 from ..representations import Mesh, MeshWithVoxel
+from ..utils.texture_fill import pullpush_fill
 
 from .. import models
 
@@ -3346,24 +3347,22 @@ class Trellis2ImageTo3DPipeline(Pipeline):
         torch.cuda.synchronize()
         
         # construct mesh
-        mask = mask.cpu().numpy()
+        if inpainting == 'pull-push':
+            attrs = pullpush_fill(attrs, mask)
         base_color = np.clip(attrs[..., self.pbr_attr_layout['base_color']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         metallic = np.clip(attrs[..., self.pbr_attr_layout['metallic']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         roughness = np.clip(attrs[..., self.pbr_attr_layout['roughness']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         alpha = np.clip(attrs[..., self.pbr_attr_layout['alpha']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
-        
+
         # extend
-        if inpainting == 'telea':
-            inpainting = cv2.INPAINT_TELEA
-        else:
-            inpainting = cv2.INPAINT_NS
-        
-        mask = (~mask).astype(np.uint8)
-        base_color = cv2.inpaint(base_color, mask, 3, inpainting)
-        metallic = cv2.inpaint(metallic, mask, 1, inpainting)[..., None]
-        roughness = cv2.inpaint(roughness, mask, 1, inpainting)[..., None]
-        alpha = cv2.inpaint(alpha, mask, 1, inpainting)[..., None]
-        
+        if inpainting != 'pull-push':
+            inpainting = cv2.INPAINT_TELEA if inpainting == 'telea' else cv2.INPAINT_NS
+            mask = (~mask).cpu().numpy().astype(np.uint8)
+            base_color = cv2.inpaint(base_color, mask, 3, inpainting)
+            metallic = cv2.inpaint(metallic, mask, 1, inpainting)[..., None]
+            roughness = cv2.inpaint(roughness, mask, 1, inpainting)[..., None]
+            alpha = cv2.inpaint(alpha, mask, 1, inpainting)[..., None]
+
         baseColorTexture = Image.fromarray(np.concatenate([base_color, alpha], axis=-1))
         metallicRoughnessTexture = Image.fromarray(np.concatenate([np.zeros_like(metallic), roughness, metallic], axis=-1))
         

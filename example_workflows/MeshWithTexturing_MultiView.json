@@ -1,8 +1,8 @@
 {
   "id": "3bdea5b6-de91-48e2-aa33-349b37afef1e",
   "revision": 0,
-  "last_node_id": 26,
-  "last_link_id": 66,
+  "last_node_id": 31,
+  "last_link_id": 73,
   "nodes": [
     {
       "id": 1,
@@ -13,7 +13,7 @@
       ],
       "size": [
         283.349609375,
-        226
+        250
       ],
       "flags": {},
       "order": 0,
@@ -41,8 +41,502 @@
         false,
         "flex_gemm",
         "flash_attn",
+        false,
         false
-      ]
+      ],
+      "widgets_values_named": {
+        "modelname": "microsoft/TRELLIS.2-4B",
+        "backend": "flash_attn",
+        "device": "cuda",
+        "low_vram": true,
+        "keep_models_loaded": false,
+        "conv_backend": "flex_gemm",
+        "sparse_backend": "flash_attn",
+        "use_reconviagen": false,
+        "pixal3d_multiview": false
+      }
+    },
+    {
+      "id": 12,
+      "type": "Trellis2ReconstructMeshWithQuad",
+      "pos": [
+        430.4597851130354,
+        1625.0246080392646
+      ],
+      "size": [
+        355.2359375,
+        130
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mesh",
+          "type": "MESHWITHVOXEL",
+          "link": 24
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mesh",
+          "type": "MESHWITHVOXEL",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2ReconstructMeshWithQuad"
+      },
+      "widgets_values": [
+        1,
+        1024,
+        true,
+        true
+      ],
+      "widgets_values_named": {
+        "remesh_band": 1,
+        "resolution": 1024,
+        "remove_floaters": true,
+        "remove_inner_faces": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "Trellis2DecodeLatents",
+      "pos": [
+        50.25202042446918,
+        2136.67625478569
+      ],
+      "size": [
+        270,
+        122
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "pipeline",
+          "type": "TRELLIS2PIPELINE",
+          "link": 61
+        },
+        {
+          "name": "shape_slat",
+          "type": "SHAPE_SLAT",
+          "link": 44
+        },
+        {
+          "name": "texture_slat",
+          "shape": 7,
+          "type": "TEXTURE_SLAT",
+          "link": 62
+        },
+        {
+          "name": "resolution",
+          "type": "INT",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": 45
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mesh",
+          "type": "MESHWITHVOXEL",
+          "links": [
+            23
+          ]
+        },
+        {
+          "name": "bvh",
+          "type": "BVH",
+          "links": [
+            64
+          ]
+        },
+        {
+          "name": "pipeline",
+          "type": "TRELLIS2PIPELINE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2DecodeLatents"
+      },
+      "widgets_values": [
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "resolution": 0,
+        "use_tiled_decoder": true
+      }
+    },
+    {
+      "id": 26,
+      "type": "PrimitiveInt",
+      "pos": [
+        -2208.842191578912,
+        1161.6098076985074
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            66
+          ]
+        }
+      ],
+      "title": "Texture Resolution",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.19.3",
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "widgets_values": [
+        2048,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "value": 2048,
+        "fixed": "fixed"
+      }
+    },
+    {
+      "id": 17,
+      "type": "Trellis2ExportMesh",
+      "pos": [
+        946.60730256085,
+        1906.5914849302128
+      ],
+      "size": [
+        270,
+        122
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "trimesh",
+          "type": "TRIMESH",
+          "link": 65
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": 54
+        }
+      ],
+      "outputs": [
+        {
+          "name": "glb_path",
+          "type": "STRING",
+          "links": [
+            30
+          ]
+        },
+        {
+          "name": "relative_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "model_3d",
+          "type": "FILE_3D",
+          "links": null
+        }
+      ],
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2ExportMesh"
+      },
+      "widgets_values": [
+        "MV",
+        "glb"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "MV",
+        "file_format": "glb"
+      }
+    },
+    {
+      "id": 18,
+      "type": "Preview3D",
+      "pos": [
+        1339.755584193511,
+        1333.4955983646555
+      ],
+      "size": [
+        879.6777361730224,
+        995.1302222497061
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "camera_info",
+          "shape": 7,
+          "type": "LOAD3D_CAMERA",
+          "link": null
+        },
+        {
+          "name": "bg_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "model_file",
+          "type": "STRING,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ,FILE_3D_STL,FILE_3D_USDZ,FILE_3D",
+          "widget": {
+            "name": "model_file"
+          },
+          "link": 30
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.19.3",
+        "Node name for S&R": "Preview3D",
+        "Last Time Model File": "C:/Git/ComfyUI/output/MV_00002_.glb",
+        "Resource Folder": "Git/ComfyUI/output",
+        "Scene Config": {
+          "showGrid": true,
+          "backgroundColor": "#282828",
+          "backgroundImage": "",
+          "backgroundRenderMode": "tiled",
+          "models": []
+        },
+        "Camera Config": {
+          "cameraType": "perspective",
+          "fov": 35,
+          "state": {
+            "position": {
+              "x": -0.6483283227348104,
+              "y": 3.541636332798989,
+              "z": 9.81042795916117
+            },
+            "target": {
+              "x": 0,
+              "y": 2.5,
+              "z": 0
+            },
+            "zoom": 1,
+            "cameraType": "perspective"
+          }
+        },
+        "Light Config": {
+          "intensity": 3,
+          "hdri": {
+            "enabled": false,
+            "hdriPath": "",
+            "showAsBackground": false,
+            "intensity": 1
+          }
+        },
+        "Model Config": {
+          "upDirection": "original",
+          "materialMode": "original",
+          "showSkeleton": false,
+          "gizmo": {
+            "enabled": false,
+            "mode": "translate",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            }
+          }
+        }
+      },
+      "widgets_values": [
+        "C:/Git/ComfyUI/output/MV_00002_.glb",
+        ""
+      ],
+      "widgets_values_named": {
+        "model_file": "C:/Git/ComfyUI/output/MV_00002_.glb",
+        "image": ""
+      }
+    },
+    {
+      "id": 2,
+      "type": "Trellis2LoadImageWithTransparency",
+      "pos": [
+        -2213.2948102311684,
+        1302.5251895095005
+      ],
+      "size": [
+        497.63839279408546,
+        491.93229286551855
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "name": "image_with_alpha",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "title": "Front Image",
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2LoadImageWithTransparency"
+      },
+      "widgets_values": [
+        "Image_1024_00233_.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Image_1024_00233_.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 3,
+      "type": "Trellis2LoadImageWithTransparency",
+      "pos": [
+        -2219.057600457515,
+        1834.1150119298034
+      ],
+      "size": [
+        498.2374413328404,
+        512.6970300241226
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "name": "image_with_alpha",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "title": "Back Image",
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2LoadImageWithTransparency"
+      },
+      "widgets_values": [
+        "Image_1024_00234_.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Image_1024_00234_.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 27,
+      "type": "Trellis2LoadImageWithTransparency",
+      "pos": [
+        -2235.058300784698,
+        2423.1396876454273
+      ],
+      "size": [
+        498.2374413328404,
+        512.6970300241226
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "name": "image_with_alpha",
+          "type": "IMAGE",
+          "links": [
+            67
+          ]
+        }
+      ],
+      "title": "Back Image",
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2LoadImageWithTransparency"
+      },
+      "widgets_values": [
+        "Image_1024_00236_.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Image_1024_00236_.png",
+        "upload": "image"
+      }
     },
     {
       "id": 4,
@@ -56,7 +550,7 @@
         106
       ],
       "flags": {},
-      "order": 7,
+      "order": 8,
       "mode": 0,
       "inputs": [
         {
@@ -80,10 +574,15 @@
         "Node name for S&R": "Trellis2PreProcessImage"
       },
       "widgets_values": [
-        10,
+        5,
         false,
         1024
-      ]
+      ],
+      "widgets_values_named": {
+        "padding": 5,
+        "remove_background": false,
+        "max_size": 1024
+      }
     },
     {
       "id": 5,
@@ -97,7 +596,7 @@
         106
       ],
       "flags": {},
-      "order": 6,
+      "order": 9,
       "mode": 0,
       "inputs": [
         {
@@ -121,10 +620,156 @@
         "Node name for S&R": "Trellis2PreProcessImage"
       },
       "widgets_values": [
-        10,
+        5,
         false,
         1024
-      ]
+      ],
+      "widgets_values_named": {
+        "padding": 5,
+        "remove_background": false,
+        "max_size": 1024
+      }
+    },
+    {
+      "id": 29,
+      "type": "Trellis2PreProcessImage",
+      "pos": [
+        -1599.6754085047319,
+        2430.387400825081
+      ],
+      "size": [
+        281.7837890625,
+        106
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 67
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            68
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2PreProcessImage"
+      },
+      "widgets_values": [
+        5,
+        false,
+        1024
+      ],
+      "widgets_values_named": {
+        "padding": 5,
+        "remove_background": false,
+        "max_size": 1024
+      }
+    },
+    {
+      "id": 28,
+      "type": "Trellis2LoadImageWithTransparency",
+      "pos": [
+        -2226.6024879533365,
+        2995.7090288379673
+      ],
+      "size": [
+        498.2374413328404,
+        512.6970300241226
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "name": "image_with_alpha",
+          "type": "IMAGE",
+          "links": [
+            69
+          ]
+        }
+      ],
+      "title": "Back Image",
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2LoadImageWithTransparency"
+      },
+      "widgets_values": [
+        "Image_1024_00235_.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Image_1024_00235_.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 30,
+      "type": "Trellis2PreProcessImage",
+      "pos": [
+        -1628.6662612233404,
+        2796.396805806199
+      ],
+      "size": [
+        281.7837890625,
+        106
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 69
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            70
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "visualbruno/ComfyUI-Trellis2",
+        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
+        "Node name for S&R": "Trellis2PreProcessImage"
+      },
+      "widgets_values": [
+        5,
+        false,
+        1024
+      ],
+      "widgets_values_named": {
+        "padding": 5,
+        "remove_background": false,
+        "max_size": 1024
+      }
     },
     {
       "id": 21,
@@ -138,7 +783,7 @@
         574
       ],
       "flags": {},
-      "order": 9,
+      "order": 13,
       "mode": 0,
       "inputs": [
         {
@@ -195,7 +840,7 @@
       "widgets_values": [
         12345,
         "fixed",
-        12,
+        25,
         7.5,
         0.01,
         5,
@@ -213,7 +858,29 @@
         true,
         "z",
         1
-      ]
+      ],
+      "widgets_values_named": {
+        "seed": 12345,
+        "control_after_generate": "fixed",
+        "sparse_structure_steps": 25,
+        "sparse_structure_guidance_strength": 7.5,
+        "sparse_structure_guidance_rescale": 0.01,
+        "sparse_structure_rescale_t": 5,
+        "sparse_structure_sampler": "heun",
+        "sparse_structure_resolution": 32,
+        "sparse_structure_guidance_interval_start": 0.1,
+        "sparse_structure_guidance_interval_end": 1,
+        "fill_holes": true,
+        "hole_iterations": 1,
+        "verbose": false,
+        "dino_lock": 1,
+        "dino_substeps": 8,
+        "hole_fill_algorithm": "flood_fill",
+        "dino_foundation_cap": 1,
+        "keep_only_shell": true,
+        "front_axis": "z",
+        "blend_temperature": 1
+      }
     },
     {
       "id": 19,
@@ -227,7 +894,7 @@
         430
       ],
       "flags": {},
-      "order": 10,
+      "order": 14,
       "mode": 0,
       "inputs": [
         {
@@ -287,104 +954,37 @@
         "Node name for S&R": "Trellis2ShapeMultiViewGenerator"
       },
       "widgets_values": [
-        1024,
+        512,
         12,
         7.5,
-        0.01,
+        0.5,
         3,
         "heun",
-        0.1,
+        0.6,
         1,
         false,
-        0,
-        4,
-        1,
+        0.65,
+        2,
+        0.92,
         "z",
         1
-      ]
-    },
-    {
-      "id": 6,
-      "type": "Trellis2ImageCondMultiViewGenerator",
-      "pos": [
-        -1287.0614328101565,
-        1423.0300023845314
       ],
-      "size": [
-        316.91953125,
-        106
-      ],
-      "flags": {},
-      "order": 8,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "pipeline",
-          "type": "TRELLIS2PIPELINE",
-          "link": 3
-        },
-        {
-          "name": "front_image",
-          "type": "IMAGE",
-          "link": 4
-        },
-        {
-          "name": "back_image",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 5
-        },
-        {
-          "name": "left_image",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": null
-        },
-        {
-          "name": "right_image",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "name": "conds_512",
-          "type": "IMAGE_CONDS",
-          "links": [
-            32,
-            48
-          ]
-        },
-        {
-          "name": "conds_1024",
-          "type": "IMAGE_CONDS",
-          "links": [
-            40,
-            58
-          ]
-        },
-        {
-          "name": "views_list",
-          "type": "VIEWS_LIST",
-          "links": [
-            49
-          ]
-        },
-        {
-          "name": "pipeline",
-          "type": "TRELLIS2PIPELINE",
-          "links": [
-            47
-          ]
-        }
-      ],
-      "properties": {
-        "aux_id": "visualbruno/ComfyUI-Trellis2",
-        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2ImageCondMultiViewGenerator"
-      },
-      "widgets_values": []
+      "widgets_values_named": {
+        "resolution": 512,
+        "shape_steps": 12,
+        "shape_guidance_strength": 7.5,
+        "shape_guidance_rescale": 0.5,
+        "shape_rescale_t": 3,
+        "shape_sampler": "heun",
+        "shape_guidance_interval_start": 0.6,
+        "shape_guidance_interval_end": 1,
+        "verbose": false,
+        "dino_lock": 0.65,
+        "dino_substeps": 2,
+        "dino_foundation_cap": 0.92,
+        "front_axis": "z",
+        "blend_temperature": 1
+      }
     },
     {
       "id": 20,
@@ -398,7 +998,7 @@
         522
       ],
       "flags": {},
-      "order": 11,
+      "order": 15,
       "mode": 0,
       "inputs": [
         {
@@ -486,18 +1086,37 @@
         999999,
         12,
         7.5,
-        0.01,
+        0.5,
         3,
         "heun",
-        0.1,
+        0.6,
         1,
         false,
-        0,
-        4,
-        1,
+        0.65,
+        2,
+        0.92,
         "z",
         1
-      ]
+      ],
+      "widgets_values_named": {
+        "from_resolution": 0,
+        "to_resolution": 1024,
+        "sparse_structure_resolution": 32,
+        "max_num_tokens": 999999,
+        "shape_steps": 12,
+        "shape_guidance_strength": 7.5,
+        "shape_guidance_rescale": 0.5,
+        "shape_rescale_t": 3,
+        "shape_sampler": "heun",
+        "shape_guidance_interval_start": 0.6,
+        "shape_guidance_interval_end": 1,
+        "verbose": false,
+        "dino_lock": 0.65,
+        "dino_substeps": 2,
+        "dino_foundation_cap": 0.92,
+        "front_axis": "z",
+        "blend_temperature": 1
+      }
     },
     {
       "id": 24,
@@ -511,7 +1130,7 @@
         430
       ],
       "flags": {},
-      "order": 12,
+      "order": 16,
       "mode": 0,
       "inputs": [
         {
@@ -564,11 +1183,11 @@
       "widgets_values": [
         1024,
         12,
-        5,
-        0.05,
-        3,
-        "heun",
+        1,
         0,
+        3,
+        "euler",
+        0.6,
         0.9,
         false,
         0,
@@ -576,49 +1195,23 @@
         1,
         "z",
         1
-      ]
-    },
-    {
-      "id": 12,
-      "type": "Trellis2ReconstructMeshWithQuad",
-      "pos": [
-        430.4597851130354,
-        1625.0246080392646
       ],
-      "size": [
-        355.2359375,
-        130
-      ],
-      "flags": {},
-      "order": 15,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "mesh",
-          "type": "MESHWITHVOXEL",
-          "link": 24
-        }
-      ],
-      "outputs": [
-        {
-          "name": "mesh",
-          "type": "MESHWITHVOXEL",
-          "links": [
-            25
-          ]
-        }
-      ],
-      "properties": {
-        "aux_id": "visualbruno/ComfyUI-Trellis2",
-        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2ReconstructMeshWithQuad"
-      },
-      "widgets_values": [
-        1,
-        1024,
-        true,
-        true
-      ]
+      "widgets_values_named": {
+        "resolution": 1024,
+        "texture_steps": 12,
+        "texture_guidance_strength": 1,
+        "texture_guidance_rescale": 0,
+        "texture_rescale_t": 3,
+        "texture_sampler": "euler",
+        "texture_guidance_interval_start": 0.6,
+        "texture_guidance_interval_end": 0.9,
+        "verbose": false,
+        "dino_lock": 0,
+        "dino_substeps": 4,
+        "dino_foundation_cap": 1,
+        "front_axis": "z",
+        "blend_temperature": 1
+      }
     },
     {
       "id": 13,
@@ -632,7 +1225,7 @@
         82
       ],
       "flags": {},
-      "order": 16,
+      "order": 20,
       "mode": 0,
       "inputs": [
         {
@@ -654,7 +1247,7 @@
           "name": "mesh",
           "type": "MESHWITHVOXEL",
           "links": [
-            26
+            72
           ]
         }
       ],
@@ -666,27 +1259,31 @@
       "widgets_values": [
         500000,
         "Cumesh"
-      ]
+      ],
+      "widgets_values_named": {
+        "target_face_num": 500000,
+        "method": "Cumesh"
+      }
     },
     {
-      "id": 14,
-      "type": "Trellis2FillHolesNicelyWithMeshlib",
+      "id": 31,
+      "type": "Trellis2FillHolesWithMeshlib",
       "pos": [
-        447.9868973423266,
-        1974.6274176314755
+        454.0781157799962,
+        1967.6614219128128
       ],
       "size": [
-        296.9859375,
+        249.284765625,
         46
       ],
       "flags": {},
-      "order": 17,
+      "order": 21,
       "mode": 0,
       "inputs": [
         {
           "name": "mesh",
           "type": "MESHWITHVOXEL",
-          "link": 26
+          "link": 72
         }
       ],
       "outputs": [
@@ -694,7 +1291,7 @@
           "name": "mesh",
           "type": "MESHWITHVOXEL",
           "links": [
-            27
+            73
           ]
         },
         {
@@ -705,30 +1302,29 @@
       ],
       "properties": {
         "aux_id": "visualbruno/ComfyUI-Trellis2",
-        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2FillHolesNicelyWithMeshlib"
-      },
-      "widgets_values": []
+        "ver": "14597418bbe33a440ead4667e2966408f0524a21",
+        "Node name for S&R": "Trellis2FillHolesWithMeshlib"
+      }
     },
     {
       "id": 15,
       "type": "Trellis2SimplifyMesh",
       "pos": [
-        456.9878482817958,
-        2086.26016068716
+        456.2378507846938,
+        2077.259641373834
       ],
       "size": [
         270,
         82
       ],
       "flags": {},
-      "order": 18,
+      "order": 22,
       "mode": 0,
       "inputs": [
         {
           "name": "mesh",
           "type": "MESHWITHVOXEL",
-          "link": 27
+          "link": 73
         },
         {
           "name": "target_face_num",
@@ -756,168 +1352,11 @@
       "widgets_values": [
         500000,
         "Cumesh"
-      ]
-    },
-    {
-      "id": 10,
-      "type": "Trellis2DecodeLatents",
-      "pos": [
-        50.25202042446918,
-        2136.67625478569
       ],
-      "size": [
-        270,
-        122
-      ],
-      "flags": {},
-      "order": 13,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "pipeline",
-          "type": "TRELLIS2PIPELINE",
-          "link": 61
-        },
-        {
-          "name": "shape_slat",
-          "type": "SHAPE_SLAT",
-          "link": 44
-        },
-        {
-          "name": "texture_slat",
-          "shape": 7,
-          "type": "TEXTURE_SLAT",
-          "link": 62
-        },
-        {
-          "name": "resolution",
-          "type": "INT",
-          "widget": {
-            "name": "resolution"
-          },
-          "link": 45
-        }
-      ],
-      "outputs": [
-        {
-          "name": "mesh",
-          "type": "MESHWITHVOXEL",
-          "links": [
-            23
-          ]
-        },
-        {
-          "name": "bvh",
-          "type": "BVH",
-          "links": [
-            64
-          ]
-        },
-        {
-          "name": "pipeline",
-          "type": "TRELLIS2PIPELINE",
-          "links": null
-        }
-      ],
-      "properties": {
-        "aux_id": "visualbruno/ComfyUI-Trellis2",
-        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2DecodeLatents"
-      },
-      "widgets_values": [
-        0,
-        true
-      ]
-    },
-    {
-      "id": 3,
-      "type": "Trellis2LoadImageWithTransparency",
-      "pos": [
-        -2219.057600457515,
-        1834.1150119298034
-      ],
-      "size": [
-        498.2374413328404,
-        512.6970300241226
-      ],
-      "flags": {},
-      "order": 1,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "links": null
-        },
-        {
-          "name": "mask",
-          "type": "MASK",
-          "links": null
-        },
-        {
-          "name": "image_with_alpha",
-          "type": "IMAGE",
-          "links": [
-            1
-          ]
-        }
-      ],
-      "title": "Back Image",
-      "properties": {
-        "aux_id": "visualbruno/ComfyUI-Trellis2",
-        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2LoadImageWithTransparency"
-      },
-      "widgets_values": [
-        "Image_1024_00139_.png",
-        "image"
-      ]
-    },
-    {
-      "id": 2,
-      "type": "Trellis2LoadImageWithTransparency",
-      "pos": [
-        -2213.2948102311684,
-        1302.5251895095005
-      ],
-      "size": [
-        497.63839279408546,
-        491.93229286551855
-      ],
-      "flags": {},
-      "order": 2,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "links": null
-        },
-        {
-          "name": "mask",
-          "type": "MASK",
-          "links": null
-        },
-        {
-          "name": "image_with_alpha",
-          "type": "IMAGE",
-          "links": [
-            2
-          ]
-        }
-      ],
-      "title": "Front Image",
-      "properties": {
-        "aux_id": "visualbruno/ComfyUI-Trellis2",
-        "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2LoadImageWithTransparency"
-      },
-      "widgets_values": [
-        "Image_1024_00138_.png",
-        "image"
-      ]
+      "widgets_values_named": {
+        "target_face_num": 500000,
+        "method": "Cumesh"
+      }
     },
     {
       "id": 23,
@@ -931,7 +1370,7 @@
         82
       ],
       "flags": {},
-      "order": 3,
+      "order": 6,
       "mode": 0,
       "inputs": [],
       "outputs": [
@@ -951,9 +1390,13 @@
         "Node name for S&R": "PrimitiveInt"
       },
       "widgets_values": [
-        500000,
+        1000000,
         "fixed"
-      ]
+      ],
+      "widgets_values_named": {
+        "value": 1000000,
+        "fixed": "fixed"
+      }
     },
     {
       "id": 22,
@@ -967,7 +1410,7 @@
         58
       ],
       "flags": {},
-      "order": 4,
+      "order": 7,
       "mode": 0,
       "inputs": [],
       "outputs": [
@@ -986,57 +1429,25 @@
         "Node name for S&R": "PrimitiveString"
       },
       "widgets_values": [
-        "MV"
-      ]
-    },
-    {
-      "id": 26,
-      "type": "PrimitiveInt",
-      "pos": [
-        -2208.842191578912,
-        1161.6098076985074
+        "ArmoredWarrior_MV"
       ],
-      "size": [
-        270,
-        82
-      ],
-      "flags": {},
-      "order": 5,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        {
-          "name": "INT",
-          "type": "INT",
-          "links": [
-            66
-          ]
-        }
-      ],
-      "title": "Texture Resolution",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.19.3",
-        "Node name for S&R": "PrimitiveInt"
-      },
-      "widgets_values": [
-        2048,
-        "fixed"
-      ]
+      "widgets_values_named": {
+        "value": "ArmoredWarrior_MV"
+      }
     },
     {
       "id": 25,
       "type": "Trellis2UnWrapAndRasterizer",
       "pos": [
-        870.2629555276073,
-        1519.7313419014447
+        876.2633475155,
+        1503.9804331031232
       ],
       "size": [
         419.15234375,
-        314
+        338
       ],
       "flags": {},
-      "order": 19,
+      "order": 23,
       "mode": 0,
       "inputs": [
         {
@@ -1091,143 +1502,105 @@
         "OPAQUE",
         false,
         false,
-        false,
-        "telea"
-      ]
+        true,
+        "telea",
+        "90 degrees"
+      ],
+      "widgets_values_named": {
+        "mesh_cluster_threshold_cone_half_angle_rad": 60,
+        "mesh_cluster_refine_iterations": 0,
+        "mesh_cluster_global_iterations": 1,
+        "mesh_cluster_smooth_strength": 1,
+        "texture_size": 2048,
+        "texture_alpha_mode": "OPAQUE",
+        "double_side_material": false,
+        "bake_on_vertices": false,
+        "use_custom_normals": true,
+        "inpainting": "telea",
+        "reorient_vertices": "90 degrees"
+      }
     },
     {
-      "id": 17,
-      "type": "Trellis2ExportMesh",
+      "id": 6,
+      "type": "Trellis2ImageCondMultiViewGenerator",
       "pos": [
-        946.60730256085,
-        1906.5914849302128
+        -1284.3387757178755,
+        1417.5846881999694
       ],
       "size": [
-        270,
-        102
+        316.91953125,
+        106
       ],
       "flags": {},
-      "order": 20,
+      "order": 12,
       "mode": 0,
       "inputs": [
         {
-          "name": "trimesh",
-          "type": "TRIMESH",
-          "link": 65
+          "name": "pipeline",
+          "type": "TRELLIS2PIPELINE",
+          "link": 3
         },
         {
-          "name": "filename_prefix",
-          "type": "STRING",
-          "widget": {
-            "name": "filename_prefix"
-          },
-          "link": 54
+          "name": "front_image",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "name": "back_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 5
+        },
+        {
+          "name": "left_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 68
+        },
+        {
+          "name": "right_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 70
         }
       ],
       "outputs": [
         {
-          "name": "glb_path",
-          "type": "STRING",
+          "name": "conds_512",
+          "type": "IMAGE_CONDS",
           "links": [
-            30
+            32,
+            48
           ]
         },
         {
-          "name": "relative_path",
-          "type": "STRING",
-          "links": null
+          "name": "conds_1024",
+          "type": "IMAGE_CONDS",
+          "links": [
+            40,
+            58
+          ]
+        },
+        {
+          "name": "views_list",
+          "type": "VIEWS_LIST",
+          "links": [
+            49
+          ]
+        },
+        {
+          "name": "pipeline",
+          "type": "TRELLIS2PIPELINE",
+          "links": [
+            47
+          ]
         }
       ],
       "properties": {
         "aux_id": "visualbruno/ComfyUI-Trellis2",
         "ver": "450c4c58e436d29c06fcdb6597b57a6ee315bdff",
-        "Node name for S&R": "Trellis2ExportMesh"
-      },
-      "widgets_values": [
-        "MV",
-        "glb"
-      ]
-    },
-    {
-      "id": 18,
-      "type": "Preview3D",
-      "pos": [
-        1339.755584193511,
-        1333.4955983646555
-      ],
-      "size": [
-        879.6777361730224,
-        995.1302222497061
-      ],
-      "flags": {},
-      "order": 21,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "camera_info",
-          "shape": 7,
-          "type": "LOAD3D_CAMERA",
-          "link": null
-        },
-        {
-          "name": "bg_image",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": null
-        },
-        {
-          "name": "model_file",
-          "type": "STRING,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_FBX,FILE_3D_OBJ,FILE_3D_STL,FILE_3D_USDZ,FILE_3D",
-          "widget": {
-            "name": "model_file"
-          },
-          "link": 30
-        }
-      ],
-      "outputs": [],
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.19.3",
-        "Node name for S&R": "Preview3D",
-        "Last Time Model File": "C:/Git/ComfyUI/output/MV_00002_.glb",
-        "Resource Folder": "Git/ComfyUI/output",
-        "Scene Config": {
-          "showGrid": true,
-          "backgroundColor": "#282828",
-          "backgroundImage": "",
-          "backgroundRenderMode": "tiled"
-        },
-        "Camera Config": {
-          "cameraType": "perspective",
-          "fov": 35,
-          "state": {
-            "position": {
-              "x": -0.6483283227348104,
-              "y": 3.541636332798989,
-              "z": 9.81042795916117
-            },
-            "target": {
-              "x": 0,
-              "y": 2.5,
-              "z": 0
-            },
-            "zoom": 1,
-            "cameraType": "perspective"
-          }
-        },
-        "Light Config": {
-          "intensity": 3
-        },
-        "Model Config": {
-          "upDirection": "original",
-          "materialMode": "original",
-          "showSkeleton": false
-        }
-      },
-      "widgets_values": [
-        "C:/Git/ComfyUI/output/MV_00002_.glb",
-        ""
-      ]
+        "Node name for S&R": "Trellis2ImageCondMultiViewGenerator"
+      }
     },
     {
       "id": 11,
@@ -1241,7 +1614,7 @@
         58
       ],
       "flags": {},
-      "order": 14,
+      "order": 18,
       "mode": 0,
       "inputs": [
         {
@@ -1266,7 +1639,10 @@
       },
       "widgets_values": [
         1
-      ]
+      ],
+      "widgets_values_named": {
+        "max_permieters": 1
+      }
     }
   ],
   "links": [
@@ -1331,22 +1707,6 @@
       12,
       0,
       13,
-      0,
-      "MESHWITHVOXEL"
-    ],
-    [
-      26,
-      13,
-      0,
-      14,
-      0,
-      "MESHWITHVOXEL"
-    ],
-    [
-      27,
-      14,
-      0,
-      15,
       0,
       "MESHWITHVOXEL"
     ],
@@ -1581,6 +1941,54 @@
       25,
       2,
       "INT"
+    ],
+    [
+      67,
+      27,
+      2,
+      29,
+      0,
+      "IMAGE"
+    ],
+    [
+      68,
+      29,
+      0,
+      6,
+      3,
+      "IMAGE"
+    ],
+    [
+      69,
+      28,
+      2,
+      30,
+      0,
+      "IMAGE"
+    ],
+    [
+      70,
+      30,
+      0,
+      6,
+      4,
+      "IMAGE"
+    ],
+    [
+      72,
+      13,
+      0,
+      31,
+      0,
+      "MESHWITHVOXEL"
+    ],
+    [
+      73,
+      31,
+      0,
+      15,
+      0,
+      "MESHWITHVOXEL"
     ]
   ],
   "groups": [
@@ -1594,7 +2002,6 @@
         1548.5441572578543
       ],
       "color": "#3f789e",
-      "font_size": 24,
       "flags": {}
     },
     {
@@ -1607,7 +2014,6 @@
         1139.989837707637
       ],
       "color": "#3f789e",
-      "font_size": 24,
       "flags": {}
     },
     {
@@ -1620,20 +2026,19 @@
         1129.2228268187164
       ],
       "color": "#3f789e",
-      "font_size": 24,
       "flags": {}
     }
   ],
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.3769539099767905,
+      "scale": 0.4146493009744703,
       "offset": [
-        2485.9316584354915,
-        -421.8925101253122
+        3231.2152063813005,
+        -274.07591993339884
       ]
     },
-    "frontendVersion": "1.42.11",
+    "frontendVersion": "1.52.7",
     "VHS_latentpreview": false,
     "VHS_latentpreviewrate": 0,
     "VHS_MetadataImage": true,

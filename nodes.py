@@ -44,6 +44,8 @@ from .trellis2.modules.attention import config
 from .trellis2.modules.sparse import config as sparseconfig
 from .trellis2.pipelines import samplers
 from .trellis2.modules.sparse import SparseTensor
+from .trellis2.utils import uv_atlas
+from .trellis2.utils.texture_fill import pullpush_fill
 
 script_directory = os.path.dirname(os.path.abspath(__file__))
 comfy_path = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
@@ -74,6 +76,12 @@ def inpaint_channel(channel, mask_inv, radius=1, mode = cv2.INPAINT_TELEA):
     if out.ndim == 2:
         out = out[..., None]
     return out
+
+# Sprint3D's GPU UV atlas, a drop-in for cumesh.uv_unwrap(return_vmaps=True) on the mesh held by cumesh.
+def gpu_uv_unwrap(cumesh, texture_size):
+    vertices, faces = cumesh.read()
+    out = uv_atlas.uv_phase(vertices, faces, torch.arange(vertices.shape[0], device=vertices.device), texture_size, use_stream=False)
+    return out["out_vertices"], out["out_faces"], out["out_uvs"], out["out_vmaps"]
 
 def rotate_triton_cache():
     """
@@ -388,10 +396,11 @@ class Trellis2LoadModel:
         reset_cuda()
         
         torch.backends.cudnn.benchmark = False        
-            
-        model_path = os.path.join(folder_paths.models_dir, modelname)
         
-        if not os.path.exists(model_path):
+        org, repo = modelname.split("/", 1)        
+        model_path = os.path.join(folder_paths.models_dir, org, repo)
+        
+        if not os.path.exists(os.path.join(model_path,'pipeline.json')):
             print(f"Downloading model to: {model_path}")
             from huggingface_hub import snapshot_download
             snapshot_download(
@@ -413,6 +422,8 @@ class Trellis2LoadModel:
 
         reconviagen_pipeline_file = os.path.join(folder_paths.models_dir,'microsoft','TRELLIS.2-4B','reconviagen_pipeline.json')
         if not os.path.exists(reconviagen_pipeline_file):
+            trellis2_dir = os.path.join(folder_paths.models_dir,'microsoft','TRELLIS.2-4B')
+            os.makedirs(trellis2_dir, exist_ok=True)
             source_reconviagen_pipeline_file = os.path.join(script_directory,'reconviagen_pipeline.json')
             shutil.copyfile(source_reconviagen_pipeline_file,reconviagen_pipeline_file)
         
@@ -1125,8 +1136,9 @@ class Trellis2UnWrapAndRasterizer:
                 "bake_on_vertices": ("BOOLEAN",{"default":False}),
                 "use_custom_normals": ("BOOLEAN",{"default":False}),
                 "bvh": ("BVH",),
-                "inpainting": (["telea","ns"],{"default":"telea"}),
+                "inpainting": (["telea","ns","pull-push"],{"default":"telea"}),
                 "reorient_vertices":(["None","90 degrees","-90 degrees"],{"default":"90 degrees"}),
+                "uv_unwrap_method": (["xatlas","gpu_atlas"],{"default":"xatlas","tooltip":"gpu_atlas: Sprint3D's GPU chart segmentation and packing, much faster than xatlas; ignores the mesh_cluster_* settings"}),
             }
         }
 
@@ -1136,7 +1148,7 @@ class Trellis2UnWrapAndRasterizer:
     CATEGORY = "Trellis2Wrapper"
     OUTPUT_NODE = True
 
-    def process(self, mesh, mesh_cluster_threshold_cone_half_angle_rad, mesh_cluster_refine_iterations, mesh_cluster_global_iterations, mesh_cluster_smooth_strength, texture_size, texture_alpha_mode, double_side_material, bake_on_vertices,use_custom_normals,bvh,inpainting,reorient_vertices):
+    def process(self, mesh, mesh_cluster_threshold_cone_half_angle_rad, mesh_cluster_refine_iterations, mesh_cluster_global_iterations, mesh_cluster_smooth_strength, texture_size, texture_alpha_mode, double_side_material, bake_on_vertices,use_custom_normals,bvh,inpainting,reorient_vertices,uv_unwrap_method="xatlas"):
         mesh_copy = copy.deepcopy(mesh)
         
         aabb = [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]]
@@ -1272,18 +1284,21 @@ class Trellis2UnWrapAndRasterizer:
             placeholder_texture = pil2tensor(Image.new('RGBA', (1, 1), (0, 0, 0, 0)))
             return (textured_mesh, placeholder_texture, placeholder_texture,)        
         
-        print('Unwrapping ...')        
-        out_vertices, out_faces, out_uvs, out_vmaps = cumesh.uv_unwrap(
-            compute_charts_kwargs={
-                "threshold_cone_half_angle_rad": mesh_cluster_threshold_cone_half_angle_rad,
-                "refine_iterations": mesh_cluster_refine_iterations,
-                "global_iterations": mesh_cluster_global_iterations,
-                "smooth_strength": mesh_cluster_smooth_strength,                
-            },
-            return_vmaps=True,
-            verbose=True,
-        )
-        
+        print('Unwrapping ...')
+        if uv_unwrap_method == 'gpu_atlas':
+            out_vertices, out_faces, out_uvs, out_vmaps = gpu_uv_unwrap(cumesh, texture_size)
+        else:
+            out_vertices, out_faces, out_uvs, out_vmaps = cumesh.uv_unwrap(
+                compute_charts_kwargs={
+                    "threshold_cone_half_angle_rad": mesh_cluster_threshold_cone_half_angle_rad,
+                    "refine_iterations": mesh_cluster_refine_iterations,
+                    "global_iterations": mesh_cluster_global_iterations,
+                    "smooth_strength": mesh_cluster_smooth_strength,
+                },
+                return_vmaps=True,
+                verbose=True,
+            )
+
         out_vertices = out_vertices.cuda()
         out_faces = out_faces.cuda()
         out_uvs = out_uvs.cuda()
@@ -1335,28 +1350,26 @@ class Trellis2UnWrapAndRasterizer:
         
         # --- Texture Post-Processing & Material Construction ---
         print("Finalizing mesh...")
-        
-        mask = mask.cpu().numpy()
-        
+
+        if inpainting == 'pull-push':
+            attrs = pullpush_fill(attrs, mask)
+
         # Extract channels based on layout (BaseColor, Metallic, Roughness, Alpha)
         base_color = np.clip(attrs[..., attr_layout['base_color']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         metallic = np.clip(attrs[..., attr_layout['metallic']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         roughness = np.clip(attrs[..., attr_layout['roughness']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         alpha = np.clip(attrs[..., attr_layout['alpha']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         alpha_mode = texture_alpha_mode
-        
-        if inpainting == 'telea':
-            inpainting = cv2.INPAINT_TELEA
-        else:
-            inpainting = cv2.INPAINT_NS
-        
-        # Inpainting: fill gaps (dilation) to prevent black seams at UV boundaries
-        mask_inv = (~mask).astype(np.uint8)
-        base_color = cv2.inpaint(base_color, mask_inv, 3, inpainting)
-        metallic = inpaint_channel(metallic, mask_inv, 1, inpainting)
-        roughness = inpaint_channel(roughness, mask_inv, 1, inpainting)
-        alpha = inpaint_channel(alpha, mask_inv, 1, inpainting)
-        
+
+        if inpainting != 'pull-push':
+            inpainting = cv2.INPAINT_TELEA if inpainting == 'telea' else cv2.INPAINT_NS
+            # Inpainting: fill gaps (dilation) to prevent black seams at UV boundaries
+            mask_inv = (~mask).cpu().numpy().astype(np.uint8)
+            base_color = cv2.inpaint(base_color, mask_inv, 3, inpainting)
+            metallic = inpaint_channel(metallic, mask_inv, 1, inpainting)
+            roughness = inpaint_channel(roughness, mask_inv, 1, inpainting)
+            alpha = inpaint_channel(alpha, mask_inv, 1, inpainting)
+
         # Create PBR material
         # Standard PBR packs Metallic and Roughness into Blue and Green channels
         baseColorTexture_np = Image.fromarray(np.concatenate([base_color, alpha], axis=-1))
@@ -1759,8 +1772,9 @@ class Trellis2PostProcessAndUnWrapAndRasterizer:
                 "use_custom_normals":("BOOLEAN",{"default":False}),
                 "bvh": ("BVH",),
                 "remove_inner_faces": ("BOOLEAN",{"default":True}),
-                "inpainting": (["telea","ns"],{"default":"telea"}),
+                "inpainting": (["telea","ns","pull-push"],{"default":"telea"}),
                 "reorient_vertices":(["None","90 degrees","-90 degrees"],{"default":"90 degrees"}),
+                "uv_unwrap_method": (["xatlas","gpu_atlas"],{"default":"xatlas","tooltip":"gpu_atlas: Sprint3D's GPU chart segmentation and packing, much faster than xatlas; ignores the mesh_cluster_* settings"}),
             }
         }
 
@@ -1770,7 +1784,7 @@ class Trellis2PostProcessAndUnWrapAndRasterizer:
     CATEGORY = "Trellis2Wrapper"
     OUTPUT_NODE = True
 
-    def process(self, mesh, mesh_cluster_threshold_cone_half_angle_rad, mesh_cluster_refine_iterations, mesh_cluster_global_iterations, mesh_cluster_smooth_strength, texture_size, remesh, remesh_band, remesh_project, target_face_num, simplify_method, fill_holes, texture_alpha_mode, dual_contouring_resolution, double_side_material, remove_floaters, bake_on_vertices,use_custom_normals,bvh,remove_inner_faces,inpainting,reorient_vertices):
+    def process(self, mesh, mesh_cluster_threshold_cone_half_angle_rad, mesh_cluster_refine_iterations, mesh_cluster_global_iterations, mesh_cluster_smooth_strength, texture_size, remesh, remesh_band, remesh_project, target_face_num, simplify_method, fill_holes, texture_alpha_mode, dual_contouring_resolution, double_side_material, remove_floaters, bake_on_vertices,use_custom_normals,bvh,remove_inner_faces,inpainting,reorient_vertices,uv_unwrap_method="xatlas"):
         pbar = ProgressBar(5 if not bake_on_vertices else 4)
         mesh_copy = copy.deepcopy(mesh)
         
@@ -2040,17 +2054,20 @@ class Trellis2PostProcessAndUnWrapAndRasterizer:
             return (textured_mesh, placeholder_texture, placeholder_texture,)
         
         # --- Standard texture baking path ---
-        print('Unwrapping ...')        
-        out_vertices, out_faces, out_uvs, out_vmaps = cumesh.uv_unwrap(
-            compute_charts_kwargs={
-                "threshold_cone_half_angle_rad": mesh_cluster_threshold_cone_half_angle_rad,
-                "refine_iterations": mesh_cluster_refine_iterations,
-                "global_iterations": mesh_cluster_global_iterations,
-                "smooth_strength": mesh_cluster_smooth_strength,
-            },
-            return_vmaps=True,
-            verbose=True,
-        )
+        print('Unwrapping ...')
+        if uv_unwrap_method == 'gpu_atlas':
+            out_vertices, out_faces, out_uvs, out_vmaps = gpu_uv_unwrap(cumesh, texture_size)
+        else:
+            out_vertices, out_faces, out_uvs, out_vmaps = cumesh.uv_unwrap(
+                compute_charts_kwargs={
+                    "threshold_cone_half_angle_rad": mesh_cluster_threshold_cone_half_angle_rad,
+                    "refine_iterations": mesh_cluster_refine_iterations,
+                    "global_iterations": mesh_cluster_global_iterations,
+                    "smooth_strength": mesh_cluster_smooth_strength,
+                },
+                return_vmaps=True,
+                verbose=True,
+            )
         pbar.update(1)
         
         out_vertices = out_vertices.cuda()
@@ -2105,28 +2122,26 @@ class Trellis2PostProcessAndUnWrapAndRasterizer:
         # --- Texture Post-Processing & Material Construction ---
         print("Finalizing mesh...")
         pbar.update(1)
-        
-        mask = mask.cpu().numpy()
-        
+
+        if inpainting == 'pull-push':
+            attrs = pullpush_fill(attrs, mask)
+
         # Extract channels based on layout (BaseColor, Metallic, Roughness, Alpha)
         base_color = np.clip(attrs[..., attr_layout['base_color']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         metallic = np.clip(attrs[..., attr_layout['metallic']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         roughness = np.clip(attrs[..., attr_layout['roughness']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         alpha = np.clip(attrs[..., attr_layout['alpha']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
         alpha_mode = texture_alpha_mode
-        
+
         # Inpainting: fill gaps (dilation) to prevent black seams at UV boundaries
-        if inpainting == 'telea':
-            inpainting = cv2.INPAINT_TELEA
-        else:
-            inpainting = cv2.INPAINT_NS
-        
-        mask_inv = (~mask).astype(np.uint8)
-        base_color = cv2.inpaint(base_color, mask_inv, 3, inpainting)
-        metallic = inpaint_channel(metallic, mask_inv, 1, inpainting)
-        roughness = inpaint_channel(roughness, mask_inv, 1, inpainting)
-        alpha = inpaint_channel(alpha, mask_inv, 1, inpainting)
-        
+        if inpainting != 'pull-push':
+            inpainting = cv2.INPAINT_TELEA if inpainting == 'telea' else cv2.INPAINT_NS
+            mask_inv = (~mask).cpu().numpy().astype(np.uint8)
+            base_color = cv2.inpaint(base_color, mask_inv, 3, inpainting)
+            metallic = inpaint_channel(metallic, mask_inv, 1, inpainting)
+            roughness = inpaint_channel(roughness, mask_inv, 1, inpainting)
+            alpha = inpaint_channel(alpha, mask_inv, 1, inpainting)
+
         # Create PBR material
         # Standard PBR packs Metallic and Roughness into Blue and Green channels
         baseColorTexture_np = Image.fromarray(np.concatenate([base_color, alpha], axis=-1))
@@ -2839,7 +2854,7 @@ class Trellis2MeshTexturing:
                 "use_custom_normals": ("BOOLEAN",{"default":False}),
                 "mesh_cluster_threshold_cone_half_angle_rad": ("FLOAT",{"default":60.0,"min":0.0,"max":359.9}),
                 "sampler": (["euler", "heun", "rk4", "rk5"], {"default": "euler"}),
-                "inpainting": (["telea","ns"],{"default":"telea"}),
+                "inpainting": (["telea","ns","pull-push"],{"default":"telea"}),
                 "verbose": ("BOOLEAN",{"default":False}),
                 "dino_lock": ("FLOAT",{"default":0.00,"min":0.00,"max":1.00,"step":0.01}),
                 "dino_substeps": ("INT",{"default":4,"min":1,"max":99,"step":1}),
@@ -2918,7 +2933,7 @@ class Trellis2MeshTexturingMultiView:
                 "front_axis": (["z", "x"], {"default": "z"}),
                 "blend_temperature": ("FLOAT", {"default": 1.0, "min": 0.1, "max": 10.0, "step": 0.1}),
                 "sampler": (["euler", "heun", "rk4", "rk5"], {"default": "euler"}),
-                "inpainting": (["telea","ns"],{"default":"telea"}),
+                "inpainting": (["telea","ns","pull-push"],{"default":"telea"}),
                 "verbose": ("BOOLEAN",{"default":False}),
                 "dino_lock": ("FLOAT",{"default":0.00,"min":0.00,"max":1.00,"step":0.01}),
                 "dino_substeps": ("INT",{"default":4,"min":1,"max":99,"step":1}), 
@@ -3052,7 +3067,7 @@ class Trellis2MeshTexturingPixal3DMultiView:
                 "mesh_cluster_threshold_cone_half_angle_rad": ("FLOAT",{"default":60.0,"min":0.0,"max":359.9}),
                 "mesh_orientation": (["auto","none","90 degrees","-90 degrees"],{"default":"auto","tooltip":"Rotates the mesh into the frame the cameras describe, then rotates the result back. auto fits it by silhouette against the views. A Y-up glb (Load Mesh) needs \"90 degrees\"; a mesh straight out of Mesh With Voxel To Trimesh is already there, so \"none\". Getting this wrong is what makes the texture come out near-black."}),
                 "sampler": (["euler", "heun", "rk4", "rk5"], {"default": "euler"}),
-                "inpainting": (["telea","ns"],{"default":"telea"}),
+                "inpainting": (["telea","ns","pull-push"],{"default":"telea"}),
                 "verbose": ("BOOLEAN",{"default":False}),
                 "dino_lock": ("FLOAT",{"default":0.00,"min":0.00,"max":1.00,"step":0.01}),
                 "dino_substeps": ("INT",{"default":4,"min":1,"max":99,"step":1}),
@@ -8502,8 +8517,67 @@ class Trellis2StringToFile3D:
             
         from comfy_api.latest import Types
         file_3d = Types.File3D(glb_path)
-        
-        return (file_3d, )       
+
+        return (file_3d, )
+
+class Trellis2TrimeshToMesh:
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "trimesh": ("TRIMESH",),
+            },
+        }
+
+    RETURN_TYPES = ("MESH",)
+    RETURN_NAMES = ("mesh",)
+    FUNCTION = "process"
+    CATEGORY = "Trellis2Wrapper"
+    DESCRIPTION = "Converts a trimesh into a ComfyUI MESH, keeping normals, UVs, vertex colors and PBR textures."
+
+    def process(self, trimesh):
+        from comfy_api.latest import Types
+
+        def to_tensor(image):
+            return pil2tensor(image.convert("RGB")) if image is not None else None
+
+        uvs = None
+        vertex_colors = None
+        texture = None
+        metallic_roughness = None
+        normal_map = None
+        emissive = None
+
+        visual = trimesh.visual
+        if visual.kind == "texture":
+            if visual.uv is not None:
+                uvs = np.array(visual.uv, dtype=np.float32)
+                uvs[:, 1] = 1 - uvs[:, 1] # trimesh UVs are V-up, MESH uses the glTF convention
+                uvs = torch.from_numpy(uvs)[None]
+
+            material = visual.material
+            if not isinstance(material, Trimesh.visual.material.PBRMaterial):
+                material = material.to_pbr()
+            texture = to_tensor(material.baseColorTexture)
+            metallic_roughness = to_tensor(material.metallicRoughnessTexture)
+            normal_map = to_tensor(material.normalTexture)
+            emissive = to_tensor(material.emissiveTexture)
+        elif visual.kind == "vertex":
+            vertex_colors = torch.from_numpy(np.asarray(visual.vertex_colors, dtype=np.float32) / 255.0)[None]
+
+        mesh = Types.MESH(
+            vertices=torch.from_numpy(np.asarray(trimesh.vertices, dtype=np.float32))[None],
+            faces=torch.from_numpy(np.asarray(trimesh.faces, dtype=np.int64))[None],
+            normals=torch.from_numpy(np.asarray(trimesh.vertex_normals, dtype=np.float32))[None],
+            uvs=uvs,
+            vertex_colors=vertex_colors,
+            texture=texture,
+            metallic_roughness=metallic_roughness,
+            normal_map=normal_map,
+            emissive=emissive,
+        )
+
+        return (mesh, )
 
 NODE_CLASS_MAPPINGS = {
     "Trellis2LoadModel": Trellis2LoadModel,
@@ -8586,6 +8660,7 @@ NODE_CLASS_MAPPINGS = {
     "Trellis2SelectImagesForPixal3DMultiView": Trellis2SelectImagesForPixal3DMultiView,
     "Trellis2MeshTexturingPixal3DMultiView": Trellis2MeshTexturingPixal3DMultiView,
     "Trellis2StringToFile3D": Trellis2StringToFile3D,
+    "Trellis2TrimeshToMesh": Trellis2TrimeshToMesh,
     }
     
 
@@ -8670,4 +8745,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "Trellis2SelectImagesForPixal3DMultiView": "Trellis2 - Select Images For Pixal3D MultiView",
     "Trellis2MeshTexturingPixal3DMultiView": "Trellis2 - Mesh Texturing Pixal3D MultiView",
     "Trellis2StringToFile3D": "Trellis2 - String To File3D",
+    "Trellis2TrimeshToMesh": "Trellis2 - Trimesh To Mesh",
     }
