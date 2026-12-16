@@ -83,7 +83,9 @@ class DinoV3FeatureExtractor:
     def extract_features(self, image: torch.Tensor) -> torch.Tensor:
         image = image.to(self.model.embeddings.patch_embeddings.weight.dtype)
         hidden_states = self.model.embeddings(image, bool_masked_pos=None)
-        position_embeddings = self.model.rope_embeddings(image)
+        # recent transformers 5.x renamed rope_embeddings to rotary_emb
+        rope = self.model.rotary_emb if hasattr(self.model, 'rotary_emb') else self.model.rope_embeddings
+        position_embeddings = rope(image)
 
         # transformers < 5
         if hasattr(self.model,'layer'):

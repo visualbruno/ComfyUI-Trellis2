@@ -573,7 +573,9 @@ class DinoV3ProjFeatureExtractor(nn.Module):
         """Extract features using DINOv3."""
         image = image.to(self.model.embeddings.patch_embeddings.weight.dtype)
         hidden_states = self.model.embeddings(image, bool_masked_pos=None)
-        position_embeddings = self.model.rope_embeddings(image)
+        # recent transformers 5.x renamed rope_embeddings to rotary_emb
+        rope = self.model.rotary_emb if hasattr(self.model, 'rotary_emb') else self.model.rope_embeddings
+        position_embeddings = rope(image)
 
         # transformers < 5
         if hasattr(self.model,'layer'):
@@ -1154,7 +1156,9 @@ class DinoV3VaeProjFeatureExtractor(nn.Module):
         """Extract DINOv3 features from normalized image."""
         image = image.to(self.dino_model.embeddings.patch_embeddings.weight.dtype)
         hidden_states = self.dino_model.embeddings(image, bool_masked_pos=None)
-        position_embeddings = self.dino_model.rope_embeddings(image)
+        # recent transformers 5.x renamed rope_embeddings to rotary_emb
+        rope = self.dino_model.rotary_emb if hasattr(self.dino_model, 'rotary_emb') else self.dino_model.rope_embeddings
+        position_embeddings = rope(image)
 
         # transformers < 5
         if hasattr(self.dino_model,'layer'):
